@@ -1,0 +1,183 @@
+<template>
+    <lightning-card title="GST Invoice Creator" icon-name="custom:custom63">
+        <div class="slds-p-around_medium slds-grid slds-gutters slds-wrap">
+            <!-- Step 1: Account Selection -->
+            <div class="slds-col slds-size_1-of-1 slds-m-bottom_medium">
+                <div class="slds-text-heading_small slds-m-bottom_x-small">1) Select Customer Account</div>
+                <lightning-record-edit-form object-api-name="Invoice__c">
+                    <lightning-input-field 
+                        field-name="Account__c"
+                        onchange={handleAccountChange}>
+                    </lightning-input-field>
+                </lightning-record-edit-form>
+                <template if:true={accountDetails}>
+                    <div class="slds-m-top_small slds-box slds-theme_default">
+                        <div class="slds-grid slds-gutters slds-wrap">
+                            <div class="slds-col slds-size_1-of-3">
+                                <span class="slds-text-title">Account Name</span>
+                                <div>{accountDetails.name}</div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-3">
+                                <span class="slds-text-title">GSTIN</span>
+                                <div>{accountDetails.gstin}</div>
+                            </div>
+                            <div class="slds-col slds-size_1-of-3">
+                                <span class="slds-text-title">Billing State</span>
+                                <div>{accountDetails.billingState}</div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Step 2: Header Inputs -->
+            <div class="slds-col slds-size_1-of-1 slds-m-bottom_medium">
+                <div class="slds-text-heading_small slds-m-bottom_x-small">2) Invoice Header</div>
+                <lightning-layout multiple-rows>
+                    <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                        <lightning-input
+                            type="text"
+                            name="invoiceNumber"
+                            label="Invoice Number"
+                            value={invoiceNumber}
+                            onchange={handleHeaderChange}>
+                        </lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                        <lightning-input
+                            type="date"
+                            name="invoiceDate"
+                            label="Invoice Date"
+                            value={invoiceDate}
+                            onchange={handleHeaderChange}>
+                        </lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                        <lightning-combobox
+                            name="placeOfSupply"
+                            label="Place of Supply (State Code)"
+                            value={placeOfSupply}
+                            placeholder="Select State"
+                            options={stateOptions}
+                            onchange={handleHeaderChange}>
+                        </lightning-combobox>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                        <template if:true={accountDetails}>
+                            <lightning-input
+                                type="text"
+                                name="customerGstin"
+                                label="Customer GSTIN"
+                                value={accountDetails.gstin}
+                                read-only>
+                            </lightning-input>
+                        </template>
+                        <template if:false={accountDetails}>
+                            <lightning-input
+                                type="text"
+                                name="customerGstin"
+                                label="Customer GSTIN"
+                                value=""
+                                read-only>
+                            </lightning-input>
+                        </template>
+                    </lightning-layout-item>
+                </lightning-layout>
+            </div>
+
+            <!-- Step 3: Line Item -->
+            <div class="slds-col slds-size_1-of-1 slds-m-bottom_medium">
+                <div class="slds-text-heading_small slds-m-bottom_x-small">3) Line Item</div>
+                <lightning-layout multiple-rows>
+                    <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                        <lightning-input
+                            type="text"
+                            name="productName"
+                            label="Product Name"
+                            value={lineItem.productName}
+                            onchange={handleLineChange}>
+                        </lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" medium-device-size="6" padding="around-small">
+                        <lightning-input
+                            type="text"
+                            name="hsnCode"
+                            label="HSN Code"
+                            value={lineItem.hsnCode}
+                            onchange={handleLineChange}>
+                        </lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" medium-device-size="4" padding="around-small">
+                        <lightning-input
+                            type="number"
+                            name="quantity"
+                            label="Quantity"
+                            value={lineItem.quantity}
+                            onchange={handleLineChange}>
+                        </lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" medium-device-size="4" padding="around-small">
+                        <lightning-input
+                            type="number"
+                            formatter="currency"
+                            step="0.01"
+                            name="unitPrice"
+                            label="Unit Price"
+                            value={lineItem.unitPrice}
+                            onchange={handleLineChange}>
+                        </lightning-input>
+                    </lightning-layout-item>
+                    <lightning-layout-item size="12" medium-device-size="4" padding="around-small">
+                        <lightning-combobox
+                            name="gstRatePercent"
+                            label="GST Rate (%)"
+                            value={lineItem.gstRatePercent}
+                            placeholder="Select GST Rate"
+                            options={gstRateOptions}
+                            onchange={handleLineChange}>
+                        </lightning-combobox>
+                    </lightning-layout-item>
+                </lightning-layout>
+            </div>
+
+            <!-- Step 4: Calculations -->
+            <div class="slds-col slds-size_1-of-1 slds-m-bottom_medium">
+                <div class="slds-text-heading_small slds-m-bottom_x-small">4) Amount Summary</div>
+                <div class="slds-box slds-theme_default">
+                    <div class="slds-grid slds-gutters slds-wrap">
+                        <div class="slds-col slds-size_1-of-5">
+                            <span class="slds-text-title">Taxable Value</span>
+                            <div>{taxableValue}</div>
+                        </div>
+                        <div class="slds-col slds-size_1-of-5">
+                            <span class="slds-text-title">CGST</span>
+                            <div>{cgst}</div>
+                        </div>
+                        <div class="slds-col slds-size_1-of-5">
+                            <span class="slds-text-title">SGST</span>
+                            <div>{sgst}</div>
+                        </div>
+                        <div class="slds-col slds-size_1-of-5">
+                            <span class="slds-text-title">IGST</span>
+                            <div>{igst}</div>
+                        </div>
+                        <div class="slds-col slds-size_1-of-5">
+                            <span class="slds-text-title">Total</span>
+                            <div>{totalInvoiceValue}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5: Save -->
+            <div class="slds-col slds-size_1-of-1 slds-m-top_medium">
+                <lightning-button
+                    variant="brand"
+                    label="Create Invoice"
+                    onclick={handleSave}
+                    disabled={isSaveDisabled}>
+                </lightning-button>
+            </div>
+        </div>
+    </lightning-card>
+</template>

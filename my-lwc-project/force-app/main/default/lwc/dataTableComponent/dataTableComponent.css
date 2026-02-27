@@ -1,0 +1,8 @@
+.datatable-container {
+    padding: 15px;
+    overflow-x: auto;
+}
+
+.datatable-card {
+    margin-top: 20px;
+}

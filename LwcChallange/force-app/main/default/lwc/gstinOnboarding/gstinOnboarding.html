@@ -1,0 +1,136 @@
+<template>
+    <!-- Search Panel -->
+    <template if:true={isSearchView}>
+        <section class="slds-card slds-p-around_medium">
+            <div class="slds-text-heading_medium slds-m-bottom_medium">GSTIN Search</div>
+            <div class="slds-grid slds-gutters slds-wrap">
+                <div class="slds-col slds-size_1-of-1 slds-large-size_2-of-3">
+                    <lightning-input
+                        type="text"
+                        label="GSTIN"
+                        value={gstin}
+                        maxlength="15"
+                        message-when-bad-input="Enter valid GSTIN"
+                        onblur={handleGstinBlur}
+                        onchange={handleGstinChange}>
+                    </lightning-input>
+                </div>
+                <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-3 slds-m-top_medium">
+                    <lightning-button variant="brand" label="Search" onclick={handleSearch} disabled={isSearchDisabled} class="slds-m-right_small"></lightning-button>
+                    <template if:true={showCreateButton}>
+                        <lightning-button label="Create New Customer" onclick={switchToWizard}></lightning-button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Result -->
+            <template if:true={hasResult}>
+                <div class="slds-m-top_large">
+                    <div class="slds-box slds-box_xx-small">
+                        <div class="slds-text-title_caps slds-m-bottom_small">Match Found</div>
+                        <dl class="slds-list_horizontal slds-wrap">
+                            <dt class="slds-item_label slds-truncate" title="Name">Name:</dt>
+                            <dd class="slds-item_detail slds-truncate">{result.name}</dd>
+                            <dt class="slds-item_label slds-truncate" title="GSTIN">GSTIN:</dt>
+                            <dd class="slds-item_detail slds-truncate">{result.gstin}</dd>
+                            <dt class="slds-item_label slds-truncate" title="PAN">PAN:</dt>
+                            <dd class="slds-item_detail slds-truncate">{result.pan}</dd>
+                            <dt class="slds-item_label slds-truncate" title="City">City:</dt>
+                            <dd class="slds-item_detail slds-truncate">{result.billingCity}</dd>
+                        </dl>
+                        <div class="slds-m-top_small">
+                            <lightning-button variant="brand" label="Open Account" onclick={openAccount}></lightning-button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <template if:true={errorText}>
+                <div class="slds-m-top_medium slds-text-color_error">{errorText}</div>
+            </template>
+        </section>
+    </template>
+
+    <!-- Wizard -->
+    <template if:true={isWizardView}>
+        <section class="slds-card slds-p-around_medium">
+            <div class="slds-text-heading_medium slds-m-bottom_medium">Onboarding Wizard</div>
+
+            <lightning-progress-indicator current-step={currentStep} type="base" has-error={hasWizardError} class="slds-m-bottom_medium">
+                <lightning-progress-step label="Business Info" value="1"></lightning-progress-step>
+                <lightning-progress-step label="Address" value="2"></lightning-progress-step>
+                <lightning-progress-step label="Contact" value="3"></lightning-progress-step>
+            </lightning-progress-indicator>
+
+            <!-- Step 1 -->
+            <template if:true={isStep1}>
+                <div class="slds-grid slds-gutters slds-wrap">
+                    <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+                        <lightning-input label="Name" value={acc.Name} onchange={handleAccChange} data-field="Name" required></lightning-input>
+                        <lightning-input label="GSTIN" value={acc.GSTIN__c} maxlength="15" onchange={handleGstinInWizard} required></lightning-input>
+                        <lightning-input label="PAN" value={acc.PAN__c} onchange={handleAccChange} data-field="PAN__c"></lightning-input>
+                        <lightning-input type="text" label="Business Type" value={acc.Business_Type__c} onchange={handleAccChange} data-field="Business_Type__c"></lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+                        <lightning-input type="text" label="MSME Number" value={acc.MSME_Number__c} onchange={handleAccChange} data-field="MSME_Number__c"></lightning-input>
+                        <lightning-input type="number" label="Annual Turnover" value={acc.Annual_Turnover__c} onchange={handleAccChange} data-field="Annual_Turnover__c"></lightning-input>
+                        <lightning-input type="text" label="Industry" value={acc.Industry} onchange={handleAccChange} data-field="Industry"></lightning-input>
+                        <lightning-input type="text" label="State (derived from GSTIN)" value={derivedState} disabled></lightning-input>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Step 2 -->
+            <template if:true={isStep2}>
+                <div class="slds-grid slds-gutters slds-wrap">
+                    <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+                        <lightning-textarea label="Billing Street" value={acc.BillingStreet} onchange={handleAccChange} data-field="BillingStreet"></lightning-textarea>
+                        <lightning-input label="Billing City" value={acc.BillingCity} onchange={handleAccChange} data-field="BillingCity"></lightning-input>
+                        <lightning-input label="Billing State" value={acc.BillingState} onchange={handleAccChange} data-field="BillingState"></lightning-input>
+                        <lightning-input label="Billing Postal Code" value={acc.BillingPostalCode} onchange={handleAccChange} data-field="BillingPostalCode"></lightning-input>
+                        <lightning-input type="checkbox" label="Shipping Same as Billing?" checked={shippingSame} onchange={handleShippingSame}></lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+                        <template if:false={shippingSame}>
+                            <lightning-textarea label="Shipping Street" value={acc.ShippingStreet} onchange={handleAccChange} data-field="ShippingStreet"></lightning-textarea>
+                            <lightning-input label="Shipping City" value={acc.ShippingCity} onchange={handleAccChange} data-field="ShippingCity"></lightning-input>
+                            <lightning-input label="Shipping State" value={acc.ShippingState} onchange={handleAccChange} data-field="ShippingState"></lightning-input>
+                            <lightning-input label="Shipping Postal Code" value={acc.ShippingPostalCode} onchange={handleAccChange} data-field="ShippingPostalCode"></lightning-input>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Step 3 -->
+            <template if:true={isStep3}>
+                <div class="slds-grid slds-gutters slds-wrap">
+                    <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+                        <lightning-input label="Last Name" value={con.LastName} onchange={handleConChange} data-field="LastName" required></lightning-input>
+                        <lightning-input type="tel" label="Phone" value={con.Phone} onchange={handleConChange} data-field="Phone"></lightning-input>
+                        <lightning-input type="email" label="Email" value={con.Email} onchange={handleConChange} data-field="Email"></lightning-input>
+                        <lightning-input label="Title" value={con.Title} onchange={handleConChange} data-field="Title"></lightning-input>
+                    </div>
+                </div>
+            </template>
+
+            <div class="slds-m-top_large slds-grid slds-wrap slds-grid_align-spread">
+                <div>
+                    <lightning-button label="Back" onclick={prevStep} disabled={isBackDisabled} class="slds-m-right_small"></lightning-button>
+                </div>
+                <div>
+                    <template if:false={isStep3}>
+                        <lightning-button variant="brand" label="Next" onclick={nextStep} disabled={isNextDisabled}></lightning-button>
+                    </template>
+                    <template if:true={isStep3}>
+                        <lightning-button variant="brand" label="Finish" onclick={finish} disabled={isFinishDisabled}></lightning-button>
+                    </template>
+                    <lightning-button label="Cancel" onclick={cancelWizard} class="slds-m-left_small"></lightning-button>
+                </div>
+            </div>
+
+            <template if:true={wizardError}>
+                <div class="slds-m-top_medium slds-text-color_error">{wizardError}</div>
+            </template>
+        </section>
+    </template>
+</template>
